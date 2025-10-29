@@ -1,5 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
+<!--
+    DIRECT ACCESS URL (No Login Required):
+    
+    Format: admin.html?key=sarvadnya2025admin
+    
+    Examples:
+    - GitHub Pages: https://soullix.github.io/prjwalcatv2/admin.html?key=sarvadnya2025admin
+    - Netlify: https://yoursite.netlify.app/admin.html?key=sarvadnya2025admin
+    - Vercel: https://yoursite.vercel.app/admin.html?key=sarvadnya2025admin
+    - Localhost: http://localhost:8000/admin.html?key=sarvadnya2025admin
+    
+    This secret URL allows direct access to the admin panel without authentication.
+    Keep this link private and secure!
+    
+    The link will be automatically generated and displayed when hosted.
+-->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -547,13 +563,59 @@
 
         console.log('✅ Supabase initialized successfully!');
 
+        // Log direct access link on page load (for convenience)
+        const hostname = window.location.hostname;
+        const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
+        
+        if (!isLocalhost) {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const directLink = `${baseUrl}?key=sarvadnya2025admin`;
+            
+            // Determine hosting platform
+            let platform = 'Web';
+            if (hostname.includes('github.io')) platform = 'GitHub Pages';
+            else if (hostname.includes('netlify.app')) platform = 'Netlify';
+            else if (hostname.includes('vercel.app')) platform = 'Vercel';
+            
+            console.log(`%c🌐 Hosted on ${platform}`, 'color: #10b981; font-size: 13px; font-weight: bold;');
+            console.log('%c🔑 DIRECT ACCESS LINK (No Login Required):', 'color: #8b5cf6; font-size: 14px; font-weight: bold;');
+            console.log('%c' + directLink, 'color: #3b82f6; font-size: 12px; background: #eff6ff; padding: 5px; border-radius: 4px;');
+            console.log('%c⚠️ Keep this link private and secure!', 'color: #ef4444; font-size: 11px;');
+        }
+
         // Global variables
         let currentReceiptData = null;
         let currentReceiptId = null;
 
-        // Check if user is logged in using Supabase Auth
+        // Check if user is logged in using Supabase Auth or direct access key
         async function checkAuth() {
             try {
+                // Check for direct access key in URL (secret bypass)
+                const urlParams = new URLSearchParams(window.location.search);
+                const accessKey = urlParams.get('key');
+                const secretKey = 'sarvadnya2025admin'; // Secret key for direct access
+                
+                // If direct access key matches, bypass authentication
+                if (accessKey === secretKey) {
+                    console.log('✅ Direct access granted via secret key');
+                    // Store in session to maintain access during navigation
+                    sessionStorage.setItem('directAccess', 'true');
+                    // Remove key from URL for security
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                    // Grant access
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('admin-panel').classList.remove('hidden');
+                    return;
+                }
+                
+                // Check if direct access was previously granted in this session
+                if (sessionStorage.getItem('directAccess') === 'true') {
+                    console.log('✅ Direct access maintained from session');
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('admin-panel').classList.remove('hidden');
+                    return;
+                }
+                
                 // Force refresh session to ensure we have latest auth state
                 const { data: { session }, error } = await supabase.auth.getSession();
                 
@@ -645,6 +707,96 @@
 
         // Check auth on page load
         checkAuth();
+
+        // Generate and display direct access link when hosted
+        function generateDirectAccessLink() {
+            const currentUrl = window.location.href;
+            const hostname = window.location.hostname;
+            
+            // Check if hosted (Netlify, GitHub Pages, Vercel, or any other hosting)
+            const isGitHubPages = hostname.includes('github.io');
+            const isNetlify = hostname.includes('netlify.app') || hostname.includes('.netlify.app');
+            const isVercel = hostname.includes('vercel.app');
+            const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
+            const isHosted = !isLocalhost && (isGitHubPages || isNetlify || isVercel || hostname.includes('.'));
+            
+            // Only show on login screen and when hosted (not localhost)
+            if (isHosted && document.getElementById('login-screen') && !document.getElementById('login-screen').classList.contains('hidden')) {
+                const baseUrl = window.location.origin + window.location.pathname;
+                const directLink = `${baseUrl}?key=sarvadnya2025admin`;
+                
+                // Determine hosting platform for display
+                let platformName = 'Web';
+                if (isGitHubPages) platformName = 'GitHub Pages';
+                else if (isNetlify) platformName = 'Netlify';
+                else if (isVercel) platformName = 'Vercel';
+                
+                // Create direct access link button
+                const linkContainer = document.createElement('div');
+                linkContainer.id = 'direct-access-container';
+                linkContainer.className = 'mt-6 text-center border-t border-gray-300 pt-6';
+                linkContainer.innerHTML = `
+                    <p class="text-gray-600 text-sm mb-2">🌐 Hosted on ${platformName}</p>
+                    <p class="text-gray-600 text-sm mb-3 font-semibold">Quick Access Link:</p>
+                    <div class="bg-purple-50 border-2 border-purple-200 rounded-lg p-4">
+                        <p class="text-xs text-gray-500 mb-2">Copy this link for direct access (no login required):</p>
+                        <div class="flex items-center gap-2">
+                            <input type="text" readonly value="${directLink}" 
+                                   id="direct-link-input"
+                                   class="flex-1 text-xs bg-white border border-gray-300 rounded px-3 py-2 text-gray-700 font-mono">
+                            <button onclick="copyDirectLink()" 
+                                    class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-sm font-semibold transition-colors whitespace-nowrap">
+                                Copy
+                            </button>
+                        </div>
+                        <p class="text-xs text-red-500 mt-2">⚠️ Keep this link private!</p>
+                    </div>
+                `;
+                
+                // Insert before the "Back to Website" link
+                const loginForm = document.getElementById('login-form');
+                const parentDiv = loginForm.parentElement;
+                const backLink = parentDiv.querySelector('div.mt-6');
+                if (backLink) {
+                    parentDiv.insertBefore(linkContainer, backLink);
+                } else {
+                    parentDiv.appendChild(linkContainer);
+                }
+                
+                console.log('📋 Direct access link generated:', directLink);
+            }
+        }
+
+        // Copy direct link to clipboard
+        window.copyDirectLink = function() {
+            const input = document.getElementById('direct-link-input');
+            if (input) {
+                input.select();
+                input.setSelectionRange(0, 99999); // For mobile devices
+                
+                try {
+                    document.execCommand('copy');
+                    
+                    // Show success message
+                    const btn = event.target;
+                    const originalText = btn.textContent;
+                    btn.textContent = '✓ Copied!';
+                    btn.classList.remove('bg-purple-600', 'hover:bg-purple-700');
+                    btn.classList.add('bg-green-600');
+                    
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                        btn.classList.remove('bg-green-600');
+                        btn.classList.add('bg-purple-600', 'hover:bg-purple-700');
+                    }, 2000);
+                } catch (err) {
+                    alert('Failed to copy. Please copy manually.');
+                }
+            }
+        }
+
+        // Call on page load
+        setTimeout(generateDirectAccessLink, 500);
 
         // Listen for auth state changes
         supabase.auth.onAuthStateChange((event, session) => {
@@ -758,36 +910,114 @@
             }
         }
 
-        // Download PDF
+        // Download PDF with automatic cloud upload
         async function downloadPDF() {
             if (!currentReceiptData) {
                 alert('Please generate a receipt first!');
                 return;
             }
 
+            // Show upload progress message
+            const uploadMsg = document.createElement('div');
+            uploadMsg.className = 'fixed top-4 right-4 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 flex items-center gap-2';
+            uploadMsg.innerHTML = '<div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div><span>Generating & uploading PDF...</span>';
+            document.body.appendChild(uploadMsg);
+
             const pdfBlob = await generatePDF();
             if (pdfBlob) {
-                // Detect mobile device
-                const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-                
                 const filename = `Receipt_${currentReceiptData.receiptNo}_${currentReceiptData.customerName.replace(/\s+/g, '_')}.pdf`;
                 
-                if (isMobile && navigator.share) {
-                    // Use Web Share API on mobile if available
-                    try {
-                        const file = new File([pdfBlob], filename, { type: 'application/pdf' });
-                        await navigator.share({
-                            files: [file],
-                            title: 'Receipt PDF',
-                            text: `Receipt for ${currentReceiptData.customerName}`
+                try {
+                    // Upload to Supabase Storage
+                    uploadMsg.querySelector('span').textContent = 'Uploading to cloud...';
+                    const storageFilename = `${currentReceiptData.receiptNo}_${Date.now()}.pdf`;
+                    
+                    const { data: uploadData, error: uploadError } = await supabase.storage
+                        .from('receipts')
+                        .upload(storageFilename, pdfBlob, {
+                            contentType: 'application/pdf',
+                            upsert: true
                         });
-                    } catch (error) {
-                        // Fallback to regular download if share fails
-                        console.log('Share failed, using download fallback');
+
+                    if (uploadError) {
+                        console.error('PDF upload error:', uploadError);
+                        throw uploadError;
+                    }
+
+                    // Get public URL
+                    const { data: urlData } = supabase.storage
+                        .from('receipts')
+                        .getPublicUrl(storageFilename);
+                    
+                    const pdfURL = urlData.publicUrl;
+                    console.log('✅ PDF uploaded to cloud:', pdfURL);
+
+                    // Update receipt in database with PDF URL
+                    if (currentReceiptId) {
+                        uploadMsg.querySelector('span').textContent = 'Updating database...';
+                        const { error: updateError } = await supabase
+                            .from('receipts')
+                            .update({ pdf_url: pdfURL, updated_at: new Date().toISOString() })
+                            .eq('id', currentReceiptId);
+
+                        if (updateError) {
+                            console.error('Database update error:', updateError);
+                        } else {
+                            console.log('✅ Receipt updated with PDF URL');
+                        }
+                    }
+
+                    // Remove upload message
+                    document.body.removeChild(uploadMsg);
+
+                    // Show success message
+                    const successMsg = document.createElement('div');
+                    successMsg.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                    successMsg.innerHTML = '✅ PDF uploaded to cloud successfully!';
+                    document.body.appendChild(successMsg);
+                    setTimeout(() => {
+                        if (document.body.contains(successMsg)) {
+                            document.body.removeChild(successMsg);
+                        }
+                    }, 3000);
+
+                    // Now download the file
+                    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+                    
+                    if (isMobile && navigator.share) {
+                        // Use Web Share API on mobile if available
+                        try {
+                            const file = new File([pdfBlob], filename, { type: 'application/pdf' });
+                            await navigator.share({
+                                files: [file],
+                                title: 'Receipt PDF',
+                                text: `Receipt for ${currentReceiptData.customerName}`
+                            });
+                        } catch (error) {
+                            // Fallback to regular download if share fails
+                            console.log('Share failed, using download fallback');
+                            downloadPDFFile(pdfBlob, filename);
+                        }
+                    } else {
+                        // Standard download for PC or if share not available
                         downloadPDFFile(pdfBlob, filename);
                     }
-                } else {
-                    // Standard download for PC or if share not available
+                } catch (error) {
+                    console.error('❌ Error uploading PDF:', error);
+                    document.body.removeChild(uploadMsg);
+                    
+                    // Show error message
+                    const errorMsg = document.createElement('div');
+                    errorMsg.className = 'fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                    errorMsg.innerHTML = '⚠️ Failed to upload PDF to cloud. Downloading anyway...';
+                    document.body.appendChild(errorMsg);
+                    setTimeout(() => {
+                        if (document.body.contains(errorMsg)) {
+                            document.body.removeChild(errorMsg);
+                        }
+                    }, 4000);
+
+                    // Still download the file even if upload fails
                     downloadPDFFile(pdfBlob, filename);
                 }
             }
@@ -1626,12 +1856,18 @@
         loadCustomers();
         async function saveCustomer(name, phone, address, eventType) {
             try {
-                // Check if customer exists
+                // Check if customer exists (using maybeSingle to avoid error when not found)
                 const { data: existing, error: fetchError } = await supabase
                     .from('customers')
                     .select('*')
                     .eq('phone', phone)
-                    .single();
+                    .maybeSingle();
+
+                // Handle actual database errors (not "not found")
+                if (fetchError) {
+                    console.error('Error fetching customer:', fetchError);
+                    throw fetchError;
+                }
 
                 if (existing) {
                     // Update existing customer
@@ -1647,6 +1883,7 @@
                         .eq('phone', phone);
 
                     if (updateError) throw updateError;
+                    console.log('✅ Customer updated successfully:', phone);
                 } else {
                     // Insert new customer
                     const { error: insertError } = await supabase
@@ -1656,16 +1893,20 @@
                             phone,
                             address,
                             last_event_type: eventType,
-                            total_bookings: 1
+                            total_bookings: 1,
+                            created_at: new Date().toISOString(),
+                            updated_at: new Date().toISOString()
                         });
 
                     if (insertError) throw insertError;
+                    console.log('✅ New customer saved successfully:', phone);
                 }
 
                 // Reload customer list
                 await loadCustomers();
             } catch (error) {
-                console.error('Error saving customer:', error);
+                console.error('❌ Error saving customer:', error);
+                alert('Error saving customer: ' + (error.message || 'Unknown error'));
             }
         }
 
